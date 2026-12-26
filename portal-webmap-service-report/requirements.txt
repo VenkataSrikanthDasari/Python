@@ -1,0 +1,5 @@
+# Nothing is required beyond Python 3.8+ for --auth builtin / pki / none and CSV output.
+# ArcGIS Pro's Python already has all of these.
+openpyxl>=3.0        # Excel output (CSV is written without it)
+# arcgis>=2.0        # only for --auth profile / --auth iwa (and --auth pro without arcpy)
+# pytest>=7          # only to run the tests

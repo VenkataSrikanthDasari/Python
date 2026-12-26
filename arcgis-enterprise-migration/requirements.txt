@@ -1,0 +1,9 @@
+# arcpy and the ArcGIS Pro Python environment (Python 3.9+, ArcGIS Pro 3.x)
+# are required and come with ArcGIS Pro. Do not pip install arcpy.
+
+# YAML configs. Already present in many ArcGIS Pro environments; if
+# "import yaml" fails, see README > Setup, or use the JSON config.
+pyyaml>=5.4
+
+# Tests only (they do not need ArcGIS Pro):
+pytest>=7

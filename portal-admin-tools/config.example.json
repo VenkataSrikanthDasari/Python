@@ -1,0 +1,12 @@
+{
+  "_comment": "Copy to config.json and pass --config config.json. Never put a password here.",
+  "portal": "https://gis.example.com/portal",
+  "auth": "builtin",
+  "user": "portaladmin",
+  "out_dir": "C:/GIS/portal_reports",
+  "format": "both",
+  "days": 90,
+  "workers": 4,
+  "timeout": 60,
+  "ca_bundle": ""
+}

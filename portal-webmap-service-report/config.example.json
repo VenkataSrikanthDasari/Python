@@ -1,0 +1,19 @@
+{
+  "_comment": "Copy to config.json and pass --config config.json. Never put a password or token here.",
+  "portal": "https://gis.example.com/portal",
+  "auth": "builtin",
+  "user": "portaladmin",
+  "owners": [],
+  "query": "",
+  "check_level": "layer",
+  "slow_ms": 2000,
+  "check_timeout": 30,
+  "check_workers": 8,
+  "per_host": 4,
+  "samples": 1,
+  "token_hosts": [],
+  "workers": 4,
+  "out_dir": "C:/GIS/webmap_reports",
+  "format": "both",
+  "ca_bundle": ""
+}

@@ -1,0 +1,121 @@
+# ArcGIS Enterprise migration: example configuration.
+#
+# Copy to config.yaml (ignored by git) and edit. Relative paths are relative
+# to this file. Use forward slashes or quoted backslashes in Windows paths.
+# ${NAME} reads an environment variable; ${NAME:-default} gives a fallback.
+# Never put passwords here: see "Signing in" in the README.
+
+project:
+  name: Pipeline GIS Enterprise migration
+  work_folder: D:/migration_work          # outputs, logs, state and reports
+
+source:
+  folders:
+    - //oldserver/gis/maps                 # scanned recursively
+  include: ["*.mxd", "*.mapx", "*.aprx"]
+  exclude: ["*/.backups/*", "*/~*", "*/archive/*"]
+  recursive: true
+
+convert:
+  # Blank project used as the container for imported MXD/MAPX files.
+  # Create it once in ArcGIS Pro (New > Catalog, or Map then delete the map)
+  # and save it. It is opened read only and never saved.
+  template_aprx: D:/migration_work/template/Blank.aprx
+  include_layout: true
+  copy_existing_aprx: true
+  remove_template_items: true
+  # output_folder: D:/migration_work/converted     # default
+
+repath:
+  # validate_new_source: true   # arcpy refuses sources that do not open
+  # fail_on_unmatched: false    # true: a layer no rule matches fails the project
+  # match_unqualified_names: true
+  #
+  # Rules are tried in order; the first match wins. Run the inventory step
+  # first: inventory/sources_summary.csv lists every distinct source and
+  # inventory/suggested_rules.yaml is a starter block for this list.
+  rules:
+    # 1. Old SQL Server enterprise geodatabase -> new enterprise geodatabase.
+    #    target_workspace is a .sde connection file to the NEW database.
+    #    The target dataset is looked up there; owner/database qualifiers
+    #    are rewritten with dataset_owner.
+    - name: Old SDE to new SDE
+      match:
+        workspace_factory: SDE
+        connection_info:
+          server: OLDSQL01
+          database: GISPROD
+      target_workspace: D:/connections/NEW_GISPROD.sde
+      dataset_owner: {from: "GISPROD.GISADMIN", to: "gisprod.gis"}
+
+    # 2. File geodatabase on an old share -> new enterprise geodatabase.
+    #    File gdb names have no owner, so add one with dataset_prefix.
+    - name: Pipeline file gdb to SDE
+      match:
+        workspace_factory: File Geodatabase
+        path_prefix: //oldserver/gis/data/Pipeline.gdb
+      target_workspace: D:/connections/NEW_GISPROD.sde
+      dataset_prefix: "gisprod.gis."
+
+    # 3. Shapefiles (or rasters, or a file gdb) that only moved folders.
+    - name: Shapefiles moved
+      match:
+        path_prefix: //oldserver/gis/shapes
+      replace_path_prefix: {from: "//oldserver/gis/shapes", to: "//newserver/gis/shapes"}
+
+    # 4. Same database, renamed server (no schema change).
+    # - name: Server renamed
+    #   match:
+    #     workspace_factory: SDE
+    #     connection_info: {server: OLDSQL02}
+    #   set_connection_info: {server: NEWSQL02, instance: "sde:sqlserver:NEWSQL02"}
+
+  # Exact dataset renames, applied after the rule's owner/prefix change.
+  dataset_renames:
+    "gisprod.gis.PIPE_SEGMENT_OLD": "gisprod.gis.PipeSegment"
+
+  # Literal, case-insensitive replacements in query layer SQL.
+  sql_replacements:
+    - {from: "GISPROD.GISADMIN.", to: "gisprod.gis."}
+
+validate:
+  # Extra text that must no longer appear in any data source.
+  old_source_patterns: ["oldserver"]
+
+publish:
+  portal_url: https://gis.example.com/portal          # blank: Pro's active portal
+  federated_server_url: https://gis.example.com/server
+  portal_folder: Migration
+  server_folder: Migration
+  overwrite_existing: false
+  copy_data_to_server: false        # data must be registered with the server
+  default_service_type: MAP_IMAGE   # MAP_IMAGE | MAP_IMAGE_WITH_FEATURE | HOSTED_FEATURE
+  feature_capabilities: Query       # for MAP_IMAGE_WITH_FEATURE, e.g. "Query,Create,Update,Delete"
+  skip_invalid_projects: true       # only publish projects that validated clean
+  auto_services: true               # one service per map when services is empty
+  metadata:
+    summary: Migrated from ArcMap / ArcGIS Server
+    tags: [migration, pipeline]
+    description: ""
+    credits: ""
+    use_limitations: ""
+  share:
+    everyone: false
+    organization: false
+    groups: []                      # group names or ids
+  # Explicit list: when present, only these are published. aprx is
+  # relative to the repathed folder.
+  services: []
+  #  - aprx: Pipeline/Integrity.aprx
+  #    map: Integrity
+  #    service_name: Pipeline_Integrity
+  #    service_type: MAP_IMAGE_WITH_FEATURE
+  #    summary: Pipeline integrity layers
+  #    tags: [pipeline, integrity]
+
+verify:
+  timeout_seconds: 30
+  verify_ssl: true                  # false only for internal test servers
+
+report:
+  html: true

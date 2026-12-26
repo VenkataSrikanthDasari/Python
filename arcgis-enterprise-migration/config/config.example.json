@@ -1,0 +1,115 @@
+{
+  "project": {
+    "name": "Pipeline GIS Enterprise migration",
+    "work_folder": "D:/migration_work"
+  },
+  "source": {
+    "folders": [
+      "//oldserver/gis/maps"
+    ],
+    "include": [
+      "*.mxd",
+      "*.mapx",
+      "*.aprx"
+    ],
+    "exclude": [
+      "*/.backups/*",
+      "*/~*",
+      "*/archive/*"
+    ],
+    "recursive": true
+  },
+  "convert": {
+    "template_aprx": "D:/migration_work/template/Blank.aprx",
+    "include_layout": true,
+    "copy_existing_aprx": true,
+    "remove_template_items": true
+  },
+  "repath": {
+    "rules": [
+      {
+        "name": "Old SDE to new SDE",
+        "match": {
+          "workspace_factory": "SDE",
+          "connection_info": {
+            "server": "OLDSQL01",
+            "database": "GISPROD"
+          }
+        },
+        "target_workspace": "D:/connections/NEW_GISPROD.sde",
+        "dataset_owner": {
+          "from": "GISPROD.GISADMIN",
+          "to": "gisprod.gis"
+        }
+      },
+      {
+        "name": "Pipeline file gdb to SDE",
+        "match": {
+          "workspace_factory": "File Geodatabase",
+          "path_prefix": "//oldserver/gis/data/Pipeline.gdb"
+        },
+        "target_workspace": "D:/connections/NEW_GISPROD.sde",
+        "dataset_prefix": "gisprod.gis."
+      },
+      {
+        "name": "Shapefiles moved",
+        "match": {
+          "path_prefix": "//oldserver/gis/shapes"
+        },
+        "replace_path_prefix": {
+          "from": "//oldserver/gis/shapes",
+          "to": "//newserver/gis/shapes"
+        }
+      }
+    ],
+    "dataset_renames": {
+      "gisprod.gis.PIPE_SEGMENT_OLD": "gisprod.gis.PipeSegment"
+    },
+    "sql_replacements": [
+      {
+        "from": "GISPROD.GISADMIN.",
+        "to": "gisprod.gis."
+      }
+    ]
+  },
+  "validate": {
+    "old_source_patterns": [
+      "oldserver"
+    ]
+  },
+  "publish": {
+    "portal_url": "https://gis.example.com/portal",
+    "federated_server_url": "https://gis.example.com/server",
+    "portal_folder": "Migration",
+    "server_folder": "Migration",
+    "overwrite_existing": false,
+    "copy_data_to_server": false,
+    "default_service_type": "MAP_IMAGE",
+    "feature_capabilities": "Query",
+    "skip_invalid_projects": true,
+    "auto_services": true,
+    "metadata": {
+      "summary": "Migrated from ArcMap / ArcGIS Server",
+      "tags": [
+        "migration",
+        "pipeline"
+      ],
+      "description": "",
+      "credits": "",
+      "use_limitations": ""
+    },
+    "share": {
+      "everyone": false,
+      "organization": false,
+      "groups": []
+    },
+    "services": []
+  },
+  "verify": {
+    "timeout_seconds": 30,
+    "verify_ssl": true
+  },
+  "report": {
+    "html": true
+  }
+}
